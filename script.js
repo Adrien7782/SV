@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const card = document.querySelector('.card');
   const note = document.querySelector('.note');
   const heartsContainer = document.querySelector('.hearts');
+  const fireworksContainer = document.querySelector('.fireworks');
   const media = document.querySelector('.gif-wrap video, .gif-wrap img');
   const responseTitle = document.querySelector('.response-title');
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,8 +14,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const yesBtn = [...ctas].find((btn) => btn.textContent.trim().toLowerCase() === 'oui');
 
   let yesScale = 1;
-  const yesMaxScale = 5.0;
+  const yesMaxScale = 2.0;
   const yesStep = 0.08;
+  const fleeMessages = [
+    'Attrape-moi si tu peux…',
+    'Oh, presque !',
+    'Oh, presque !',
+    'Arrete ça tout de suite !',
+    'Arrete ça tout de suite !',
+    "Tu n'y penses pas !",
+    "Tu n'y penses pas !",
+    'ARRETE',
+    'ARRETE',
+    'POURQUOI !',
+    'POURQUOI !',
+    "C'est vraiment pas cool..."
+  ];
+  let fleeMsgIndex = 0;
 
   // --- Bouton "Non" qui fuit et fait grossir le bouton Oui ---
   if (noBtn) {
@@ -55,6 +71,11 @@ document.addEventListener('DOMContentLoaded', () => {
           yesScale = Math.min(yesMaxScale, yesScale + yesStep);
           return yesScale;
         });
+
+        if (note && fleeMessages.length) {
+          note.textContent = fleeMessages[fleeMsgIndex % fleeMessages.length];
+          fleeMsgIndex += 1;
+        }
       }
     };
 
@@ -69,7 +90,8 @@ document.addEventListener('DOMContentLoaded', () => {
         addBrokenHearts(heartsContainer, 40, 140);
       }
       swapGif(media, 'assets/Non.mp4');
-      if (responseTitle) responseTitle.textContent = 'NOOOOOOOOOONNNNNNN ! 💔';
+      if (responseTitle) responseTitle.textContent = 'NOOOOOOOOOON ! 💔';
+      if (note) note.textContent = "T'es pas mignonne... 😢​";
       hideButtons(ctas);
     });
 
@@ -88,9 +110,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Gestion des clics sur tous les CTA ---
   ctas.forEach((cta) => {
     cta.addEventListener('click', (event) => {
-      if (cta.getAttribute('href') === '#') {
+      if (cta === noBtn) {
         event.preventDefault();
-        if (note) note.textContent = 'Je t’attends juste derrière ce clic... ❤️';
+      } else if (cta.getAttribute('href') === '#') {
+        event.preventDefault();
+        if (note) note.textContent = 'Gros bisous ! ❤️';
       }
 
       card.classList.add('spark');
@@ -102,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (cta === yesBtn) {
         if (heartsContainer && !prefersReducedMotion) addBackgroundHearts(heartsContainer, 50, 140);
+        if (fireworksContainer && !prefersReducedMotion) launchFireworks(fireworksContainer, card);
         swapGif(media, 'assets/Oui.mp4');
         if (responseTitle) responseTitle.textContent = 'YEAAAAAH';
       }
@@ -206,4 +231,39 @@ function growYesButton(yesBtn, nextScale) {
   if (!yesBtn) return;
   const scale = nextScale();
   yesBtn.style.scale = `${scale}`;
+}
+
+function launchFireworks(container, cardEl) {
+  if (!container || !cardEl) return;
+  const colors = ['#ff6f61', '#ff8fb1', '#ffd166', '#7ad7f0', '#b29bff'];
+  const rect = cardEl.getBoundingClientRect();
+  const containerRect = container.getBoundingClientRect();
+  const m = 24; // marge autour de la carte
+  const origins = [
+    { x: rect.left - m, y: rect.top - m },
+    { x: rect.right + m, y: rect.top - m },
+    { x: rect.left - m, y: rect.bottom + m },
+    { x: rect.right + m, y: rect.bottom + m },
+    { x: rect.left - m, y: rect.top + rect.height / 2 },
+    { x: rect.right + m, y: rect.top + rect.height / 2 },
+    { x: rect.left + rect.width / 2, y: rect.top - m },
+    { x: rect.left + rect.width / 2, y: rect.bottom + m },
+  ];
+
+  origins.forEach((origin, idx) => {
+    const sparks = 100; // plus d'étincelles
+    for (let i = 0; i < sparks; i++) {
+      const spark = document.createElement('span');
+      spark.className = 'firework';
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 90 + Math.random() * 120;
+      spark.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
+      spark.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
+      spark.style.background = colors[(idx + i) % colors.length];
+      spark.style.left = `${origin.x - containerRect.left}px`;
+      spark.style.top = `${origin.y - containerRect.top}px`;
+      container.appendChild(spark);
+      setTimeout(() => spark.remove(), 1100);
+    }
+  });
 }
